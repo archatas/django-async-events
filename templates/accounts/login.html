@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - {{ demo_type|title }} Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 400px; margin: 50px auto; padding: 20px; }
+        h1 { color: #333; }
+        input, button { display: block; width: 100%; margin: 10px 0; padding: 10px; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .demo-type { background: #f8f9fa; padding: 10px; border-radius: 4px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="demo-type">
+        <strong>Demo Type:</strong> {{ demo_type|title }}
+        {% if demo_type == 'websocket' %}
+            (WebSocket with Django Channels)
+        {% else %}
+            (Server-Sent Events)
+        {% endif %}
+    </div>
+    
+    <h1>Login</h1>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="demo_type" value="{{ demo_type }}">
+        <input type="text" name="username" placeholder="Username" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <button type="submit">Login / Register</button>
+    </form>
+    
+    <p style="margin-top: 20px; font-size: 14px; color: #666;">
+        <strong>Test Users:</strong> user1-user10 (password: pass123)<br>
+        Or enter any username to auto-register
+    </p>
+</body>
+</html>
+

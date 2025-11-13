@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SSE Demo - HTMX</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/htmx-ext-sse@2.2.2/sse.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
+        h1 { color: #333; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        .user-list { border: 1px solid #ddd; padding: 15px; border-radius: 5px; min-height: 200px; }
+        .user-item { padding: 8px; margin: 5px 0; background: #f0f0f0; border-radius: 3px; }
+        .status { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #28a745; margin-right: 8px; }
+        .logout-btn { padding: 10px 20px; background: #dc3545; color: white; border: none; cursor: pointer; border-radius: 3px; }
+        .logout-btn:hover { background: #c82333; }
+        .nav { margin: 20px 0; }
+        .nav a { margin-right: 15px; color: #007bff; text-decoration: none; }
+        .nav a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SSE Demo - HTMX</h1>
+        <form action="{% url 'logout' %}?demo=sse" method="post">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">Logout</button>
+        </form>
+    </div>
+    
+    <div class="nav">
+        <a href="{% url 'sse_vanilla' %}">Switch to Vanilla JS version</a>
+        <strong>Current: HTMX</strong>
+    </div>
+
+    <h2>Active Users (Last 15 minutes)</h2>
+    <div hx-ext="sse" sse-connect="/sse/events/">
+        <div class="user-list" id="userList" sse-swap="message">
+            <p>Connecting...</p>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('load', function() {
+            loadInitialData();
+        });
+
+        document.body.addEventListener('htmx:sseMessage', function(event) {
+            const data = JSON.parse(event.detail.data);
+            updateUserList(data.users);
+        });
+
+        function loadInitialData() {
+            fetch('/accounts/api/users/')
+                .then(response => response.json())
+                .then(data => updateUserList(data.users))
+                .catch(error => console.error('Error loading initial data:', error));
+        }
+
+        function updateUserList(users) {
+            const userList = document.getElementById('userList');
+            
+            if (users.length === 0) {
+                userList.innerHTML = '<p>No active users in the last 15 minutes.</p>';
+                return;
+            }
+
+            let html = '';
+            users.forEach(user => {
+                const timestamp = new Date(user.timestamp).toLocaleString();
+                html += `
+                    <div class="user-item">
+                        <span class="status"></span>
+                        <strong>${user.username}</strong> - logged in at ${timestamp}
+                    </div>
+                `;
+            });
+            
+            userList.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
+

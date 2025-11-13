@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Demo - Vanilla JS</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
+        h1 { color: #333; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        .user-list { border: 1px solid #ddd; padding: 15px; border-radius: 5px; min-height: 200px; }
+        .user-item { padding: 8px; margin: 5px 0; background: #f0f0f0; border-radius: 3px; }
+        .status { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #28a745; margin-right: 8px; }
+        .logout-btn { padding: 10px 20px; background: #dc3545; color: white; border: none; cursor: pointer; border-radius: 3px; }
+        .logout-btn:hover { background: #c82333; }
+        .nav { margin: 20px 0; }
+        .nav a { margin-right: 15px; color: #007bff; text-decoration: none; }
+        .nav a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>WebSocket Demo - Vanilla JS</h1>
+        <form action="{% url 'logout' %}?demo=websocket" method="post">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">Logout</button>
+        </form>
+    </div>
+    
+    <div class="nav">
+        <strong>Current: Vanilla JS</strong>
+        <a href="{% url 'websocket_htmx' %}">Switch to HTMX version</a>
+    </div>
+
+    <h2>Active Users (Last 15 minutes)</h2>
+    <div class="user-list" id="userList">
+        <p>Connecting...</p>
+    </div>
+
+    <script>
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/user-activity/`;
+        const socket = new WebSocket(wsUrl);
+
+        socket.onopen = function(e) {
+            console.log('WebSocket connection established');
+        };
+
+        socket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            updateUserList(data.users);
+        };
+
+        socket.onclose = function(e) {
+            console.log('WebSocket connection closed');
+            document.getElementById('userList').innerHTML = '<p>Connection lost. Please refresh the page.</p>';
+        };
+
+        socket.onerror = function(e) {
+            console.error('WebSocket error:', e);
+        };
+
+        function updateUserList(users) {
+            const userList = document.getElementById('userList');
+            
+            if (users.length === 0) {
+                userList.innerHTML = '<p>No active users in the last 15 minutes.</p>';
+                return;
+            }
+
+            let html = '';
+            users.forEach(user => {
+                const timestamp = new Date(user.timestamp).toLocaleString();
+                html += `
+                    <div class="user-item">
+                        <span class="status"></span>
+                        <strong>${user.username}</strong> - logged in at ${timestamp}
+                    </div>
+                `;
+            });
+            
+            userList.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
+
